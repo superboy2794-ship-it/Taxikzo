@@ -1,70 +1,52 @@
-import asyncio
-import sqlite3
-import json
-from aiogram import Bot, Dispatcher, types, F
-from aiogram.filters import CommandStart
-from aiogram.types import WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taxi Kzo</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f4; padding: 20px; text-align: center; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        button { background: #007bff; color: white; border: none; padding: 12px 20px; border-radius: 8px; width: 100%; margin-top: 10px; font-weight: bold; }
+        input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🚕 Taxi Kzo</h2>
+        <div id="reg-form">
+            <p>Тіркелу:</p>
+            <input type="text" id="phone" placeholder="Телефон нөміріңіз">
+            <button onclick="register()">Тіркелу</button>
+        </div>
+        <div id="order-form" style="display:none;">
+            <p id="user-info"></p>
+            <input type="text" id="from" placeholder="Қайдан?">
+            <input type="text" id="to" placeholder="Қайда?">
+            <button onclick="sendOrder()">Тапсырыс беру</button>
+        </div>
+    </div>
 
-TOKEN = "8715673909:AAHTB8sXpmvqK7bxXfbKWAbmdGtfP-FH0n8"
-# Сіздің жаңа сілтемеңіз
-WEB_APP_URL = "https://superboy2794-ship-it.github.io/Taxikzo/" 
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
 
-bot = Bot(token=TOKEN)
-dp = Dispatcher()
+        function register() {
+            let phone = document.getElementById('phone').value;
+            if(phone) {
+                tg.sendData(JSON.stringify({type: 'registration', phone: phone}));
+                document.getElementById('reg-form').style.display = 'none';
+                document.getElementById('order-form').style.display = 'block';
+            }
+        }
 
-# Деректер қорын (Database) құру
-def init_db():
-    conn = sqlite3.connect('taxi_data.db')
-    cursor = conn.cursor()
-    # Пайдаланушылар кестесі: ID, рөлі, рейтингі, сапар саны
-    cursor.execute('''CREATE TABLE IF NOT EXISTS users 
-                      (user_id INTEGER PRIMARY KEY, role TEXT, rating REAL DEFAULT 5.0, trips INTEGER DEFAULT 0)''')
-    conn.commit()
-    conn.close()
-
-init_db()
-
-@dp.message(CommandStart())
-async def start(message: types.Message):
-    # Пайдаланушы тіркелген бе, жоқ па — тексереміз
-    conn = sqlite3.connect('taxi_data.db')
-    cursor = conn.cursor()
-    cursor.execute("SELECT role, rating FROM users WHERE user_id = ?", (message.from_user.id,))
-    user = cursor.fetchone()
-    conn.close()
-
-    if user:
-        role, rating = user
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🚕 Тапсырыс беру / Жұмыс", web_app=WebAppInfo(url=WEB_APP_URL))]
-        ])
-        await message.answer(f"Қош келдіңіз! Сіздің рөліңіз: {role}\nРейтингіңіз: ⭐ {rating}", reply_markup=kb)
-    else:
-        # Тіркелу батырмалары
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🙋‍♂️ Жолаушы ретінде тіркелу", callback_data="reg_passenger")],
-            [InlineKeyboardButton(text="🚕 Жүргізуші ретінде тіркелу", callback_data="reg_driver")]
-        ])
-        await message.answer("Taxi Kz-ге қош келдіңіз! Бастау үшін рөліңізді таңдап, тіркеліңіз:", reply_markup=kb)
-
-@dp.callback_query(F.data.startswith("reg_"))
-async def register(callback: types.CallbackQuery):
-    role = "Жолаушы" if callback.data == "reg_passenger" else "Жүргізуші"
-    
-    conn = sqlite3.connect('taxi_data.db')
-    cursor = conn.cursor()
-    cursor.execute("INSERT OR REPLACE INTO users (user_id, role) VALUES (?, ?)", (callback.from_user.id, role))
-    conn.commit()
-    conn.close()
-    
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🚀 Бастау", web_app=WebAppInfo(url=WEB_APP_URL))]
-    ])
-    await callback.message.edit_text(f"✅ Тіркелу сәтті өтті!\nСіздің рөліңіз: **{role}**\nЕнді төмендегі батырманы басыңыз:", reply_markup=kb)
-
-async def main():
-    print("Бот жаңа жүйемен іске қосылды...")
-    await dp.start_polling(bot)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+        function sendOrder() {
+            let from = document.getElementById('from').value;
+            let to = document.getElementById('to').value;
+            tg.sendData(JSON.stringify({type: 'order', from: from, to: to}));
+            tg.close();
+        }
+    </script>
+</body>
+</html>

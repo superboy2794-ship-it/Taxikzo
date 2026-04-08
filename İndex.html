@@ -1,47 +1,70 @@
-<!DOCTYPE html>
-<html lang="kk">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Taxi Kz</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root { --bg: #0f172a; --card: #1e293b; --yellow: #fcd34d; --text: #f8fafc; }
-        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; overflow: hidden; }
-        .header { text-align: center; margin-bottom: 20px; color: var(--yellow); }
-        .card { background: var(--card); border-radius: 24px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-        .input-group { position: relative; margin-bottom: 15px; }
-        .input-group i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--yellow); }
-        input { width: 100%; background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 15px 15px 15px 45px; color: white; font-size: 16px; box-sizing: border-box; }
-        .tariff-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 20px 0; }
-        .tariff-item { background: #334155; padding: 15px 5px; border-radius: 15px; text-align: center; border: 2px solid transparent; transition: 0.3s; }
-        .tariff-item.active { border-color: var(--yellow); background: rgba(252, 211, 77, 0.1); }
-        .tariff-item i { font-size: 22px; color: var(--yellow); display: block; margin-bottom: 5px; }
-        #orderBtn { width: 100%; background: var(--yellow); color: #000; border: none; padding: 20px; border-radius: 16px; font-size: 18px; font-weight: 800; }
-    </style>
-</head>
-<body>
-    <div class="header"><h1>🚕 TAXI KZ</h1></div>
-    <div class="card">
-        <div class="input-group"><i class="fas fa-circle-dot"></i><input type="text" id="from" placeholder="Қайдан?"></div>
-        <div class="input-group"><i class="fas fa-location-arrow"></i><input type="text" id="to" placeholder="Қайда?"></div>
-        <div class="tariff-grid">
-            <div class="tariff-item active" onclick="select(this, 'Эконом')"><i class="fas fa-car"></i><span>Эконом</span></div>
-            <div class="tariff-item" onclick="select(this, 'Комфорт')"><i class="fas fa-couch"></i><span>Комфорт</span></div>
-            <div class="tariff-item" onclick="select(this, 'Бизнес')"><i class="fas fa-crown"></i><span>Бизнес</span></div>
-        </div>
-        <button id="orderBtn">Тапсырыс беру</button>
-    </div>
-    <script>
-        let tg = window.Telegram.WebApp; tg.expand(); let sel = "Эконом";
-        function select(el, n) { document.querySelectorAll('.tariff-item').forEach(i => i.classList.remove('active')); el.classList.add('active'); sel = n; }
-        document.getElementById('orderBtn').onclick = () => {
-            let f = document.getElementById('from').value; let t = document.getElementById('to').value;
-            if(!f || !t) return alert("Мекенжайды жазыңыз!");
-            tg.sendData(JSON.stringify({from: f, to: t, tariff: sel}));
-        };
-    </script>
-</body>
-</html>
+import asyncio
+import sqlite3
+import json
+from aiogram import Bot, Dispatcher, types, F
+from aiogram.filters import CommandStart
+from aiogram.types import WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
+
+TOKEN = "8715673909:AAHTB8sXpmvqK7bxXfbKWAbmdGtfP-FH0n8"
+# Сіздің жаңа сілтемеңіз
+WEB_APP_URL = "https://superboy2794-ship-it.github.io/Taxikzo/" 
+
+bot = Bot(token=TOKEN)
+dp = Dispatcher()
+
+# Деректер қорын (Database) құру
+def init_db():
+    conn = sqlite3.connect('taxi_data.db')
+    cursor = conn.cursor()
+    # Пайдаланушылар кестесі: ID, рөлі, рейтингі, сапар саны
+    cursor.execute('''CREATE TABLE IF NOT EXISTS users 
+                      (user_id INTEGER PRIMARY KEY, role TEXT, rating REAL DEFAULT 5.0, trips INTEGER DEFAULT 0)''')
+    conn.commit()
+    conn.close()
+
+init_db()
+
+@dp.message(CommandStart())
+async def start(message: types.Message):
+    # Пайдаланушы тіркелген бе, жоқ па — тексереміз
+    conn = sqlite3.connect('taxi_data.db')
+    cursor = conn.cursor()
+    cursor.execute("SELECT role, rating FROM users WHERE user_id = ?", (message.from_user.id,))
+    user = cursor.fetchone()
+    conn.close()
+
+    if user:
+        role, rating = user
+        kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🚕 Тапсырыс беру / Жұмыс", web_app=WebAppInfo(url=WEB_APP_URL))]
+        ])
+        await message.answer(f"Қош келдіңіз! Сіздің рөліңіз: {role}\nРейтингіңіз: ⭐ {rating}", reply_markup=kb)
+    else:
+        # Тіркелу батырмалары
+        kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🙋‍♂️ Жолаушы ретінде тіркелу", callback_data="reg_passenger")],
+            [InlineKeyboardButton(text="🚕 Жүргізуші ретінде тіркелу", callback_data="reg_driver")]
+        ])
+        await message.answer("Taxi Kz-ге қош келдіңіз! Бастау үшін рөліңізді таңдап, тіркеліңіз:", reply_markup=kb)
+
+@dp.callback_query(F.data.startswith("reg_"))
+async def register(callback: types.CallbackQuery):
+    role = "Жолаушы" if callback.data == "reg_passenger" else "Жүргізуші"
+    
+    conn = sqlite3.connect('taxi_data.db')
+    cursor = conn.cursor()
+    cursor.execute("INSERT OR REPLACE INTO users (user_id, role) VALUES (?, ?)", (callback.from_user.id, role))
+    conn.commit()
+    conn.close()
+    
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🚀 Бастау", web_app=WebAppInfo(url=WEB_APP_URL))]
+    ])
+    await callback.message.edit_text(f"✅ Тіркелу сәтті өтті!\nСіздің рөліңіз: **{role}**\nЕнді төмендегі батырманы басыңыз:", reply_markup=kb)
+
+async def main():
+    print("Бот жаңа жүйемен іске қосылды...")
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())

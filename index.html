@@ -2,49 +2,49 @@
 <html lang="kk">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Taxi Kzo</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: sans-serif; background: #f4f4f4; padding: 20px; text-align: center; }
-        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        button { background: #007bff; color: white; border: none; padding: 12px 20px; border-radius: 8px; width: 100%; margin-top: 10px; font-weight: bold; }
-        input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+        body { font-family: 'Inter', sans-serif; background-color: #f0f2f5; padding: 20px; display: flex; justify-content: center; }
+        .container { background: white; width: 100%; max-width: 400px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        h2 { color: #1a1a1a; text-align: center; margin-bottom: 20px; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 15px; background-color: #f7d54e; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:active { transform: scale(0.98); }
     </style>
 </head>
 <body>
-    <div class="card">
+    <div class="container">
         <h2>🚕 Taxi Kzo</h2>
-        <div id="reg-form">
-            <p>Тіркелу:</p>
-            <input type="text" id="phone" placeholder="Телефон нөміріңіз">
-            <button onclick="register()">Тіркелу</button>
-        </div>
-        <div id="order-form" style="display:none;">
-            <p id="user-info"></p>
-            <input type="text" id="from" placeholder="Қайдан?">
-            <input type="text" id="to" placeholder="Қайда?">
-            <button onclick="sendOrder()">Тапсырыс беру</button>
-        </div>
+        <input type="text" id="from" placeholder="Қайдан? (Мысалы: Абай даңғылы, 10)">
+        <input type="text" id="to" placeholder="Қайда? (Мысалы: Теміржол вокзалы)">
+        <input type="text" id="phone" placeholder="Телефон нөміріңіз">
+        <button onclick="sendOrder()">Тапсырыс беру</button>
     </div>
 
     <script>
         let tg = window.Telegram.WebApp;
         tg.expand();
 
-        function register() {
-            let phone = document.getElementById('phone').value;
-            if(phone) {
-                tg.sendData(JSON.stringify({type: 'registration', phone: phone}));
-                document.getElementById('reg-form').style.display = 'none';
-                document.getElementById('order-form').style.display = 'block';
-            }
-        }
-
         function sendOrder() {
             let from = document.getElementById('from').value;
             let to = document.getElementById('to').value;
-            tg.sendData(JSON.stringify({type: 'order', from: from, to: to}));
+            let phone = document.getElementById('phone').value;
+
+            if (!from || !to || !phone) {
+                alert("Барлық жолақты толтырыңыз!");
+                return;
+            }
+
+            let data = {
+                type: 'order',
+                from: from,
+                to: to,
+                phone: phone
+            };
+
+            tg.sendData(JSON.stringify(data));
             tg.close();
         }
     </script>

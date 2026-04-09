@@ -3,48 +3,113 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Taxi Kzo</title>
+    <title>Taxi Kzo Ultra Premium</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f0f2f5; padding: 20px; display: flex; justify-content: center; }
-        .container { background: white; width: 100%; max-width: 400px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-        h2 { color: #1a1a1a; text-align: center; margin-bottom: 20px; }
-        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 16px; }
-        button { width: 100%; padding: 15px; background-color: #f7d54e; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px; }
-        button:active { transform: scale(0.98); }
+        :root { --primary: #ffcf00; --bg: #000; --card: #1c1c1e; --text: #fff; --lady: #ff69b4; --danger: #ff4444; }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; overflow-x: hidden; }
+        .page { display: none; padding: 15px; min-height: 100vh; animation: fadeIn 0.3s ease; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .card { background: var(--card); border-radius: 24px; padding: 20px; margin-bottom: 15px; border: 1px solid #333; box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        .btn { background: var(--primary); color: #000; border: none; padding: 16px; border-radius: 14px; width: 100%; font-weight: 800; font-size: 16px; margin-top: 12px; cursor: pointer; transition: 0.2s; }
+        .btn:active { transform: scale(0.97); }
+        .btn-lady { background: var(--lady); color: white; }
+        .btn-outline { background: transparent; border: 1px solid #444; color: #aaa; }
+
+        #map { height: 180px; border-radius: 18px; margin: 10px 0; border: 1px solid #333; z-index: 1; }
+        .sos-circle { background: var(--danger); color: white; width: 55px; height: 55px; border-radius: 50%; position: fixed; bottom: 25px; right: 25px; display: flex; align-items: center; justify-content: center; font-weight: bold; box-shadow: 0 0 20px rgba(255,68,68,0.5); z-index: 1000; font-size: 12px; }
+        
+        .grid-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        input, textarea { width: 100%; padding: 14px; margin: 10px 0; border-radius: 12px; border: 1px solid #333; background: #2c2c2e; color: white; box-sizing: border-box; font-size: 15px; }
+        h2 { margin: 0 0 10px 0; font-weight: 800; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h2>🚕 Taxi Kzo</h2>
-        <input type="text" id="from" placeholder="Қайдан? (Мысалы: Абай даңғылы, 10)">
-        <input type="text" id="to" placeholder="Қайда? (Мысалы: Теміржол вокзалы)">
-        <input type="text" id="phone" placeholder="Телефон нөміріңіз">
-        <button onclick="sendOrder()">Тапсырыс беру</button>
+
+    <div class="sos-circle" onclick="sendToSupport('🆘 ШҰҒЫЛ SOS СИГНАЛЫ!')">SOS</div>
+
+    <div id="page-main" class="page active">
+        <div class="card">
+            <h2>🚕 Taxi Kzo Ultra</h2>
+            <div id="map"></div>
+            <div class="grid-menu">
+                <button class="btn" onclick="openOrder('🚕 Такси')">Такси</button>
+                <button class="btn" onclick="openOrder('📦 Курьер')">Курьер</button>
+                <button class="btn btn-lady" onclick="openOrder('👩‍🚖 Lady Taxi')">Lady Taxi</button>
+                <button class="btn" style="background:#444; color:white;" onclick="showPage('page-support')">🎧 Қолдау</button>
+            </div>
+        </div>
+        <div class="card" style="text-align: center; border-color: var(--primary);">
+            <p style="margin:0; color:var(--primary); font-weight:bold;">Қызылорданың ең жылдам сервисі</p>
+        </div>
+    </div>
+
+    <div id="page-order" class="page">
+        <div class="card">
+            <h3 id="order-title">Тапсырыс</h3>
+            <input type="text" id="from" placeholder="Қайдан? (Адрес)">
+            <input type="text" id="to" placeholder="Қайда? (Адрес)">
+            <input type="number" id="price" placeholder="Бағаңыз (тг)">
+            <textarea id="comment" placeholder="Ескертпе (мысалы: балалар орындығы, багаж)"></textarea>
+            <button class="btn" id="submit-btn" onclick="submitOrder()">🚀 Тапсырыс жіберу</button>
+            <button class="btn btn-outline" onclick="showPage('page-main')">Артқа</button>
+        </div>
+    </div>
+
+    <div id="page-support" class="page">
+        <div class="card">
+            <h3>🎧 Служба поддержки</h3>
+            <p>Админге хабарлама жіберу (ID: 8350214355):</p>
+            <textarea id="support-text" rows="6" placeholder="Мәселеңізді толық жазыңыз..."></textarea>
+            <button class="btn" onclick="sendToSupport()">📩 Жіберу</button>
+            <button class="btn btn-outline" onclick="showPage('page-main')">Артқа</button>
+        </div>
     </div>
 
     <script>
         let tg = window.Telegram.WebApp;
         tg.expand();
+        tg.headerColor = '#000000';
 
-        function sendOrder() {
-            let from = document.getElementById('from').value;
-            let to = document.getElementById('to').value;
-            let phone = document.getElementById('phone').value;
+        // Карта баптауы (Қызылорда)
+        var map = L.map('map').setView([44.8488, 65.5033], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
-            if (!from || !to || !phone) {
-                alert("Барлық жолақты толтырыңыз!");
-                return;
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function openOrder(type) {
+            document.getElementById('order-title').innerText = type;
+            if(type === '👩‍🚖 Lady Taxi') {
+                document.getElementById('submit-btn').style.background = '#ff69b4';
+            } else {
+                document.getElementById('submit-btn').style.background = '#ffcf00';
             }
+            showPage('page-order');
+        }
 
+        function submitOrder() {
             let data = {
                 type: 'order',
-                from: from,
-                to: to,
-                phone: phone
+                service: document.getElementById('order-title').innerText,
+                from: document.getElementById('from').value,
+                to: document.getElementById('to').value,
+                price: document.getElementById('price').value,
+                comment: document.getElementById('comment').value
             };
-
             tg.sendData(JSON.stringify(data));
+            tg.close();
+        }
+
+        function sendToSupport(customMsg = null) {
+            let text = customMsg || document.getElementById('support-text').value;
+            tg.sendData(JSON.stringify({ type: 'support', text: text }));
             tg.close();
         }
     </script>
